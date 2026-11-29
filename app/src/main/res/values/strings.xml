@@ -12,6 +12,8 @@
     <string name="aviso_curto">Alertas indicativos. Não substituem os comunicados da Defesa Civil.</string>
     <string name="permissao_negada">Sem permissão para notificar. Ative nas configurações do Android.</string>
     <string name="teste_titulo">Notificação de teste</string>
+    <string name="push_configurado">Serviço de disparo (Firebase): configurado. Avisos externos chegam para as favoritas.</string>
+    <string name="push_nao_configurado">Serviço de disparo externo não configurado. Só a verificação no aparelho (a cada 15 min) está ativa.</string>
     <string name="teste_texto">Isto é só um teste do app. Não é um alerta real.</string>
 
     <string name="buscar">Buscar por município, nome ou código</string>

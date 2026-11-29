@@ -18,7 +18,16 @@ import com.example.warningrs.ui.DetalheActivity;
 // HM-07: criação das notificações locais
 public class Notificacoes {
 
-    private static final String CANAL = "alertas";
+    public static final String CANAL = "alertas";
+
+    // Android 8+ exige um "canal". Criar de novo não dá problema.
+    // Também é chamado ao abrir o app, porque o push com o app fechado usa este canal.
+    public static void criarCanal(Context context) {
+        NotificationManagerCompat.from(context).createNotificationChannel(
+                new NotificationChannelCompat.Builder(CANAL, NotificationManagerCompat.IMPORTANCE_HIGH)
+                        .setName("Alertas das estações")
+                        .build());
+    }
 
     // devolve false se o usuário não deixou o app notificar.
     // codigoEstacao pode ser null (aí o toque abre a tela inicial)
@@ -31,11 +40,7 @@ public class Notificacoes {
         NotificationManagerCompat gerenciador = NotificationManagerCompat.from(context);
         if (!gerenciador.areNotificationsEnabled()) return false;
 
-        // Android 8+ exige um "canal". Criar de novo não dá problema
-        gerenciador.createNotificationChannel(new NotificationChannelCompat.Builder(
-                CANAL, NotificationManagerCompat.IMPORTANCE_HIGH)
-                .setName("Alertas das estações")
-                .build());
+        criarCanal(context);
 
         Intent intent = new Intent(context,
                 codigoEstacao == null ? MainActivity.class : DetalheActivity.class);

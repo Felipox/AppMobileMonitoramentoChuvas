@@ -2,6 +2,13 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// HM-07: o Firebase (serviço de disparo) só é ligado se o arquivo de configuração
+// existir. Assim o projeto continua compilando para quem ainda não configurou.
+// Como configurar: ver a seção "Notificações push" do README.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.example.warningrs"
     compileSdk {
@@ -42,6 +49,8 @@ dependencies {
     implementation(libs.recyclerview)
     implementation(libs.work.runtime) // verificação periódica dos alertas
     implementation(libs.osmdroid)     // mapa do OpenStreetMap
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging) // push vindo do serviço de disparo
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

@@ -62,6 +62,12 @@
         android:text="@string/notificar"
         android:minHeight="48dp" />
 
+    <TextView
+        android:id="@+id/textoPush"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="12sp" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

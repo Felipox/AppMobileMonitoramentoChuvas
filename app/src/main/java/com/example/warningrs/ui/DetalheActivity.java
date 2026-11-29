@@ -15,6 +15,7 @@ import com.example.warningrs.model.HistoricoResponse;
 import com.example.warningrs.model.NivelAlerta;
 import com.example.warningrs.model.TagsDataResponse;
 import com.example.warningrs.model.TagsDataResponse.Estacao;
+import com.example.warningrs.notificacao.Push;
 import com.example.warningrs.util.Datas;
 import com.example.warningrs.util.Favoritos;
 import com.google.gson.JsonElement;
@@ -54,8 +55,10 @@ public class DetalheActivity extends BaseActivity {
 
         CheckBox favorita = findViewById(R.id.checkFavorita);
         favorita.setChecked(Favoritos.contem(this, codigo));
-        favorita.setOnCheckedChangeListener((botao, marcado) ->
-                Favoritos.definir(this, codigo, marcado));
+        favorita.setOnCheckedChangeListener((botao, marcado) -> {
+            Favoritos.definir(this, codigo, marcado);
+            Push.favoritaMudou(this, codigo, marcado); // HM-07: tópico da estação
+        });
 
         configurarPeriodo();
         carregarEstacao();

@@ -21,6 +21,7 @@ import com.example.warningrs.model.NivelAlerta;
 import com.example.warningrs.model.TagsDataResponse.Estacao;
 import com.example.warningrs.notificacao.AlertasWorker;
 import com.example.warningrs.notificacao.Notificacoes;
+import com.example.warningrs.notificacao.Push;
 import com.example.warningrs.ui.BaseActivity;
 import com.example.warningrs.ui.EstacaoAdapter;
 import com.example.warningrs.ui.ListaActivity;
@@ -90,10 +91,16 @@ public class MainActivity extends BaseActivity {
     }
 
     private void configurarNotificacoes() {
+        Notificacoes.criarCanal(this);
+        Push.sincronizar(this);
+        TextView textoPush = findViewById(R.id.textoPush);
+        textoPush.setText(Push.disponivel(this) ? R.string.push_configurado : R.string.push_nao_configurado);
+
         chaveNotificacoes = findViewById(R.id.chaveNotificacoes);
         chaveNotificacoes.setChecked(AlertasWorker.estaLigado(this));
         chaveNotificacoes.setOnCheckedChangeListener((botao, ligado) -> {
             AlertasWorker.ligar(this, ligado);
+            Push.ligar(this, ligado);
             if (ligado) garantirPermissao();
         });
 

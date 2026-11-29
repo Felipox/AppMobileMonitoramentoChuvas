@@ -15,11 +15,12 @@ com histórico, mapa e alertas **indicativos**.
 5. [Endpoints consumidos](#5-endpoints-consumidos)
 6. [Regras de alerta](#6-regras-de-alerta)
 7. [Permissões do dispositivo](#7-permissões-do-dispositivo)
-8. [Tratamento de falhas](#8-tratamento-de-falhas)
-9. [Testes](#9-testes)
-10. [Situação dos requisitos](#10-situação-dos-requisitos)
-11. [Decisões do projeto](#11-decisões-do-projeto)
-12. [Estrutura do código](#12-estrutura-do-código)
+8. [Notificações (HM-07)](#8-notificações-hm-07)
+9. [Tratamento de falhas](#9-tratamento-de-falhas)
+10. [Testes](#10-testes)
+11. [Situação dos requisitos](#11-situação-dos-requisitos)
+12. [Decisões do projeto](#12-decisões-do-projeto)
+13. [Estrutura do código](#13-estrutura-do-código)
 
 ---
 
@@ -42,6 +43,8 @@ com histórico, mapa e alertas **indicativos**.
 4. Clique em **Run ▶** (módulo `app`).
 
 Não é preciso chave de API nem login: a API da Defesa Civil é pública e o mapa usa OpenStreetMap.
+O app compila e roda **sem** o Firebase; ele só é necessário para receber notificações do serviço
+externo de disparo (seção 8).
 
 ## 2. Como gerar o APK
 
@@ -138,7 +141,10 @@ Por isso elas ficam em arquivos separados, copiados da documentação, e **não 
 Toda chamada passa por `api.Repositorio`, que usa Retrofit + Gson e guarda a última resposta em memória
 (estações por 5 min; chuva de 72h por 15 min) para respeitar o limite da API.
 
-**Serviço externo:** o mapa baixa imagens de `tile.openstreetmap.org` (biblioteca osmdroid).
+**Serviços externos**
+
+- Mapa: imagens de `tile.openstreetmap.org` (biblioteca osmdroid).
+- Disparo de notificações: Firebase Cloud Messaging (seção 8), quando configurado.
 
 ## 6. Regras de alerta
 
@@ -168,9 +174,61 @@ Toda chamada passa por `api.Repositorio`, que usa Retrofit + Gson e guarda a úl
 | `ACCESS_NETWORK_STATE` | Saber se há conexão (verificação periódica só roda com internet) | Automática |
 | `POST_NOTIFICATIONS` | Mostrar notificações (Android 13 ou superior) | Ao ligar as notificações ou tocar em "Testar notificação". Se negada, o app avisa e desliga a chave |
 
+A biblioteca do Firebase acrescenta sozinha as permissões internas que o push precisa
+(`WAKE_LOCK` e `com.google.android.c2dm.permission.RECEIVE`); o usuário não é consultado sobre elas.
+
 O app **não** usa localização, câmera, contatos nem armazenamento externo.
 
-## 8. Tratamento de falhas
+## 8. Notificações (HM-07)
+
+O app tem duas formas de avisar, e as duas usam a chave **Notificar alertas das favoritas** da tela inicial:
+
+| Forma | Como funciona | Depende de |
+|---|---|---|
+| **Push do serviço de disparo** | Um serviço externo (Firebase Cloud Messaging) envia a mensagem; o app a recebe e mostra como notificação local | Projeto Firebase configurado (abaixo) |
+| **Verificação no aparelho** | A cada 15 min (mínimo do Android) o app consulta a API e notifica se o nível de uma favorita **subir** | Só internet |
+
+Cada aparelho se inscreve em **tópicos** do Firebase:
+
+- `todos` — avisos gerais (use para a notificação de teste);
+- `estacao_CODIGO` — um tópico por estação favorita (caracteres fora de `A-Z a-z 0-9 - _ . ~ %` viram `_`).
+
+Ao desligar a chave ou desmarcar a favorita, o aparelho sai dos tópicos.
+A tela inicial mostra se o serviço de disparo está configurado.
+
+### Como configurar o Firebase (uma vez, ~10 min)
+
+1. Acesse <https://console.firebase.google.com> com uma conta Google e clique em **Criar projeto** (pode desativar o Google Analytics). É gratuito.
+2. No projeto, clique no ícone do **Android** para adicionar um app.
+3. Em *Nome do pacote*, digite exatamente `com.example.warningrs`. Os outros campos podem ficar em branco.
+4. Baixe o arquivo **`google-services.json`** e coloque-o na pasta **`app/`** do projeto (ao lado de `app/build.gradle.kts`).
+5. No Android Studio: **File > Sync Project with Gradle Files** e rode o app de novo.
+6. Na tela inicial deve aparecer "Serviço de disparo (Firebase): configurado". Ligue a chave de notificações e aceite a permissão.
+
+O `google-services.json` pode ir para o repositório: ele identifica o projeto, mas não é uma senha.
+Assim todos do grupo usam o mesmo Firebase.
+
+### Como mandar a notificação de teste (critério de aceite)
+
+1. No console do Firebase: menu **Executar > Messaging** (ou *Cloud Messaging*) > **Nova campanha > Notificações**.
+2. Preencha título e texto (por exemplo, "Teste WarningRS").
+3. Em **Segmentação**, escolha **Tópico** e digite `todos`.
+4. (Opcional) Em **Outras opções > Dados personalizados**, adicione a chave `codigo` com o código de uma estação: ao tocar na notificação, abre os detalhes dela.
+5. Clique em **Revisar > Publicar**. A notificação chega em alguns segundos.
+
+Também dá para mandar só para um aparelho: o token aparece no **Logcat** do Android Studio filtrando pela tag
+`WarningRS-Push`; cole-o em **Enviar mensagem de teste**.
+
+Com o app aberto, a mensagem passa pelo app (`PushService`), que acrescenta o aviso de alerta indicativo.
+Com o app fechado, o próprio Android mostra a notificação no canal "Alertas das estações".
+
+### Limitações
+
+- A Defesa Civil **não** oferece um serviço de disparo; o Firebase faz esse papel. Para alertas automáticos reais
+  seria preciso um backend que leia a API e envie as mensagens aos tópicos, o que está fora do escopo do app.
+- A verificação no aparelho pode atrasar por regras de bateria do Android.
+
+## 9. Tratamento de falhas
 
 | Situação | O que o app faz |
 |---|---|
@@ -183,7 +241,7 @@ O app **não** usa localização, câmera, contatos nem armazenamento externo.
 | Período sem registros no gráfico | "Sem registros no período" |
 | Troca rápida de período no gráfico | Respostas antigas são descartadas |
 
-## 9. Testes
+## 10. Testes
 
 **Testes unitários** (`app/src/test/.../TestesUnitarios.java`) — rodam no computador, sem emulador:
 
@@ -199,7 +257,7 @@ Para rodar: no Android Studio, clique com o botão direito em `TestesUnitarios` 
 
 **Compatibilidade:** `minSdk` 24 (Android 7.0) e `targetSdk` 37. Datas usam `SimpleDateFormat` (não `java.time`) para funcionar no Android 7.
 
-## 10. Situação dos requisitos
+## 11. Situação dos requisitos
 
 | Código | Situação | Observação |
 |---|---|---|
@@ -209,7 +267,7 @@ Para rodar: no Android Studio, clique com o botão direito em `TestesUnitarios` 
 | HM-04 | ✅ | Gráficos de chuva e nível por período, com unidade e horário (toque para ver cada ponto) |
 | HM-05 | ✅ | Busca, região, tipo, período (no gráfico) e favoritas. A API não tem campo "município"; a busca procura no nome e no local da estação |
 | HM-06 | ⚠️ Parcial | Limiares de chuva exibidos (tabela do enunciado). Para o rio, a API informa só a **situação**; as **cotas em metros não fazem parte das consultas permitidas** (confirmado na documentação da API) |
-| HM-07 | ⚠️ Parcial | Notificações locais com verificação periódica no aparelho (a cada 15 min, mínimo do Android) e notificação de teste. **Não existe serviço externo de disparo** disponibilizado pela plataforma |
+| HM-07 | ✅ | Recebe push do serviço de disparo (Firebase Cloud Messaging) por tópico de estação favorita, e também verifica as favoritas no próprio aparelho. Exige configurar o Firebase (seção 8). A Defesa Civil não fornece serviço de disparo |
 | HM-08 | ⚠️ Fora do alcance | A API **não fornece** resultado de risco de alagamento e o enunciado exclui a modelagem de risco do app. A tela de detalhes informa isso; o app não calcula o risco por conta própria |
 | HM-09 | ✅ | Data/hora da leitura e da consulta, avisos de atraso, manutenção e serviço indisponível |
 | HM-10 | ⚠️ Aguarda validação | Texto pronto na tela "Sobre"; falta a validação do responsável técnico |
@@ -218,9 +276,9 @@ Para rodar: no Android Studio, clique com o botão direito em `TestesUnitarios` 
 
 - Dados e atualização temporal de ao menos uma estação: ✅ (todas as estações da API)
 - Mapa, gráficos e categorias coerentes com os parâmetros recebidos: ✅
-- Recepção de notificação de teste: ✅ pelo botão "Testar notificação" (disparo local, já que não há serviço externo)
+- Recepção de notificação de teste: ✅ enviada pelo console do Firebase para o tópico `todos` (seção 8). O botão "Testar notificação" confere a notificação local sem depender do serviço
 
-## 11. Decisões do projeto
+## 12. Decisões do projeto
 
 O enunciado pede que estas decisões sejam definidas. As adotadas foram:
 
@@ -232,12 +290,13 @@ O enunciado pede que estas decisões sejam definidas. As adotadas foram:
 | Perfis de usuário | Um único perfil público, sem login. A API é pública e não exige autenticação, por isso não há JWT |
 | API | Rede Hidrometeorológica da Defesa Civil do RS (GraphQL) |
 | Mapa | OpenStreetMap via osmdroid (não exige chave nem conta) |
+| Serviço de disparo | Firebase Cloud Messaging (gratuito), com tópicos por estação |
 | Identidade visual | Tema Material padrão; cores de alerta da tabela da seção 3 |
 | Privacidade | Nenhum dado pessoal coletado; favoritos salvos só no aparelho (`SharedPreferences`) |
 | Distribuição | APK para testes; sem publicação na Google Play |
 | Homologação | Feita contra a API de produção, única disponibilizada; não houve ambiente de testes nem credenciais fornecidas |
 
-## 12. Estrutura do código
+## 13. Estrutura do código
 
 ```
 app/src/main/java/com/example/warningrs/
@@ -253,7 +312,9 @@ app/src/main/java/com/example/warningrs/
 │   └── Chuva72h.java          resultado do cálculo de 72h
 ├── notificacao/
 │   ├── AlertasWorker.java     verificação periódica (WorkManager)
-│   └── Notificacoes.java      criação das notificações
+│   ├── Notificacoes.java      criação das notificações
+│   ├── Push.java              inscrição nos tópicos do Firebase
+│   └── PushService.java       recebe as mensagens do serviço de disparo
 ├── ui/                        telas, adapter da lista e gráfico
 └── util/                      datas, favoritos e filtros
 ```
