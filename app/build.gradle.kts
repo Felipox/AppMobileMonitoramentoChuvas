@@ -33,21 +33,16 @@ android {
 }
 
 dependencies {
-    dependencies {
-        implementation(libs.activity.ktx)
-        implementation(libs.appcompat)
-        implementation(libs.constraintlayout)
-        implementation(libs.material)
-        testImplementation(libs.junit)
-        androidTestImplementation(libs.espresso.core)
-        androidTestImplementation(libs.ext.junit)
-        implementation(libs.retrofit)
-        implementation(libs.retrofit.gson)
-        implementation(libs.recyclerview)
-        implementation(libs.work.runtime) // verificação periódica dos alertas
-        implementation(libs.osmdroid)     // mapa do OpenStreetMap
-        implementation(libs.recyclerview)
-        implementation(libs.work.runtime)
-        implementation(libs.osmdroid)
-    }
+    implementation(libs.activity.ktx)
+    implementation(libs.appcompat)
+    implementation(libs.constraintlayout)
+    implementation(libs.material)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    implementation(libs.recyclerview)
+    implementation(libs.work.runtime) // verificação periódica dos alertas
+    implementation(libs.osmdroid)     // mapa do OpenStreetMap
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.ext.junit)
 }

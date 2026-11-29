@@ -1,0 +1,265 @@
+# WarningRS — Monitoramento hidrometeorológico e risco de enchentes
+
+Aplicativo Android (Java) da disciplina de Programação para Dispositivos Móveis — **Opção 3** do enunciado.
+Consulta níveis de rios, chuva e condições das estações da Rede Hidrometeorológica da Defesa Civil do RS,
+com histórico, mapa e alertas **indicativos**.
+
+> Os alertas do app não são oficiais nem previsão de enchente. Em emergência, siga a Defesa Civil (199) e os Bombeiros (193).
+
+## Sumário
+
+1. [Como compilar e executar](#1-como-compilar-e-executar)
+2. [Como gerar o APK](#2-como-gerar-o-apk)
+3. [Telas](#3-telas)
+4. [Fluxos de navegação](#4-fluxos-de-navegação)
+5. [Endpoints consumidos](#5-endpoints-consumidos)
+6. [Regras de alerta](#6-regras-de-alerta)
+7. [Permissões do dispositivo](#7-permissões-do-dispositivo)
+8. [Tratamento de falhas](#8-tratamento-de-falhas)
+9. [Testes](#9-testes)
+10. [Situação dos requisitos](#10-situação-dos-requisitos)
+11. [Decisões do projeto](#11-decisões-do-projeto)
+12. [Estrutura do código](#12-estrutura-do-código)
+
+---
+
+## 1. Como compilar e executar
+
+**Requisitos**
+
+- Android Studio recente (o projeto usa Android Gradle Plugin 9.4 e `compileSdk` 37)
+- JDK 17 ou superior (o próprio Android Studio já traz um)
+- Celular ou emulador com **Android 7.0 (API 24)** ou superior, com internet
+
+**Passos**
+
+1. Clone o repositório:
+   ```bash
+   git clone https://github.com/Felipox/AppMobileMonitoramentoChuvas.git
+   ```
+2. No Android Studio: **File > Open** e escolha a pasta clonada. Espere o Gradle sincronizar.
+3. Escolha um emulador ou conecte o celular (com *Depuração USB* ativada).
+4. Clique em **Run ▶** (módulo `app`).
+
+Não é preciso chave de API nem login: a API da Defesa Civil é pública e o mapa usa OpenStreetMap.
+
+## 2. Como gerar o APK
+
+**APK de testes (debug)** — o mais simples para instalar no celular:
+
+- Android Studio: **Build > Generate App Bundles or APKs > Generate APKs**
+- ou no terminal: `./gradlew assembleDebug` (no Windows: `gradlew.bat assembleDebug`)
+- O arquivo fica em `app/build/outputs/apk/debug/app-debug.apk`.
+
+**APK assinado (release)**, se o professor pedir:
+
+1. **Build > Generate Signed App Bundle or APK > APK**
+2. Em *Key store path*, clique em **Create new…** e crie a chave (guarde a senha; **não suba o arquivo `.jks` para o GitHub**).
+3. Escolha a variante `release` e finalize. O arquivo fica em `app/release/`.
+
+**AAB:** o enunciado pede AAB "quando aplicável". O AAB (*Android App Bundle*) é o formato exigido para publicar
+na Google Play. Como o app **não será publicado na loja**, o AAB não se aplica; a entrega é o APK.
+
+Para instalar o APK no celular: copie o arquivo para o aparelho e abra-o (o Android pede para permitir
+"instalar apps desconhecidos" na primeira vez).
+
+## 3. Telas
+
+| Tela | Classe | Requisitos | O que mostra |
+|---|---|---|---|
+| Inicial | `MainActivity` | HM-01, HM-07, HM-09 | Resumo das estações favoritas, contagem por nível (normal, atenção, alerta, emergência, sem dados), horário da última consulta, botão **Atualizar**, chave para ligar as notificações e botão **Testar notificação** |
+| Estações | `ui.ListaActivity` | HM-02, HM-05, HM-09 | Lista de todas as estações com busca (nome, local ou código, sem acento), filtro por região, filtro por tipo (fluviométrica/meteorológica) e "somente favoritas" |
+| Mapa | `ui.MapaActivity` | HM-02 | Mapa do RS (OpenStreetMap) com um marcador colorido por estação; ao tocar, mostra o resumo e o botão "Ver detalhes" |
+| Detalhes | `ui.DetalheActivity` | HM-03, HM-04, HM-06, HM-08, HM-09 | Situação dos dados, alerta por chuva (24h, 48h e 72h), situação do rio, limiares, aviso sobre o risco de alagamento, medições atuais e gráficos de chuva e nível do rio por período |
+| Sobre | `ui.SobreActivity` | HM-10 | Fonte dos dados, como os indicadores são calculados, limites, contatos de emergência e privacidade |
+
+Além disso, há uma **notificação** (`notificacao.Notificacoes`) que, ao ser tocada, abre os detalhes da estação.
+
+**Cores usadas em todo o app**
+
+| Cor | Significado |
+|---|---|
+| Cinza | Sem dados |
+| Verde | Normal |
+| Amarelo | Atenção |
+| Laranja | Alerta |
+| Vermelho | Emergência (chuva) ou Inundação (rio) |
+
+## 4. Fluxos de navegação
+
+```
+                    ┌──────────────┐
+                    │ Tela inicial │◄────────── toque na notificação de teste
+                    └──────┬───────┘
+         ┌─────────────────┼──────────────────┬────────────────┐
+         ▼                 ▼                  ▼                ▼
+   ┌──────────┐      ┌──────────┐       ┌──────────┐     (card de favorita)
+   │ Estações │      │   Mapa   │       │  Sobre   │           │
+   └────┬─────┘      └────┬─────┘       └──────────┘           │
+        │ toque           │ toque no marcador                  │
+        │ na estação      │ > "Ver detalhes"                   │
+        ▼                 ▼                                    ▼
+   ┌────────────────────────────────────────────────────────────────┐
+   │                      Detalhes da estação                       │◄── toque em notificação de alerta
+   └────────────────────────────────────────────────────────────────┘
+```
+
+**Fluxo principal (primeiro uso)**
+
+1. A tela inicial abre vazia e sugere escolher estações.
+2. **Estações** → busca ou filtra → toca numa estação.
+3. Em **Detalhes**, marca **★ Acompanhar esta estação**.
+4. Volta: a estação aparece na tela inicial com a cor do seu estado.
+5. Liga **Notificar alertas das favoritas** (no Android 13+ o sistema pede a permissão).
+6. **Testar notificação** mostra uma notificação de teste para conferir se o aparelho recebe.
+
+O botão **Voltar** do Android retorna sempre à tela anterior.
+
+## 5. Endpoints consumidos
+
+Documentação oficial: <https://sistemas.defesacivil.rs.gov.br/api-redehidrometeorologica>
+
+| Item | Valor |
+|---|---|
+| URL | `POST https://redehidrometeorologica.defesacivil.rs.gov.br/graphql` |
+| Formato | GraphQL sobre HTTPS, corpo JSON `{"query": "...", "variables": {...}}` |
+| Autenticação | Nenhuma (API pública) |
+| Limite | 120 requisições por minuto por IP |
+| Atualização dos dados | A cada 5 minutos |
+
+A API **só aceita o texto exato das consultas do guia** (outra consulta gera `QUERY_NOT_ALLOWED`).
+Por isso elas ficam em arquivos separados, copiados da documentação, e **não devem ser editadas**:
+
+| Consulta | Arquivo | Variáveis | Uso no app |
+|---|---|---|---|
+| `Tags_data` | `res/raw/consulta_tags_data.graphql` | nenhuma | Leitura atual de todas as estações (~130): nome, posição, região, chuva acumulada, nível e situação do rio, temperatura, umidade, vento etc. |
+| `Historic` | `res/raw/consulta_historic.graphql` | `stationCode`, `startDate`, `endDate` (`AAAA-MM-DD HH:MM:SS`, horário de Brasília), `interval` | Gráficos (24h, 72h, 7 e 30 dias) e cálculo da chuva de 72h |
+
+Toda chamada passa por `api.Repositorio`, que usa Retrofit + Gson e guarda a última resposta em memória
+(estações por 5 min; chuva de 72h por 15 min) para respeitar o limite da API.
+
+**Serviço externo:** o mapa baixa imagens de `tile.openstreetmap.org` (biblioteca osmdroid).
+
+## 6. Regras de alerta
+
+**Alerta por chuva** (`model.NivelAlerta.porChuva`) — tabela do enunciado; basta **uma** condição e vale o **maior** nível atingido:
+
+| Nível | Condição |
+|---|---|
+| Normal | nenhuma condição atingida |
+| Atenção | mm24 ≥ 30 **ou** mm48 ≥ 50 **ou** mm72 ≥ 60 |
+| Alerta | mm24 ≥ 50 **ou** mm48 ≥ 70 **ou** mm72 ≥ 90 |
+| Emergência | mm24 ≥ 80 **ou** mm48 ≥ 100 **ou** mm72 ≥ 120 |
+
+- `mm24` e `mm48` vêm prontos da API (`chuva.acumulado.h024` e `h048`).
+- A API **não tem acumulado de 72h**. O app soma a chuva hora a hora da consulta `Historic`; se faltarem horas, o valor aparece como parcial.
+- Sem leitura **não** é tratado como normal: aparece "Sem dados".
+
+**Situação do rio** (`model.NivelAlerta.porRio`) — vem pronta da API em `rio.rio_alarmes.inundacao`:
+`status` 0 = normalidade, 1 = atenção, 2 = alerta, 3 = inundação. Se `ativo` for falso, a estação não tem limiar cadastrado e o app mostra "Sem dados".
+
+**Estado geral** (cor da lista, do mapa e do resumo): o mais grave entre chuva e rio. Os dois continuam aparecendo separados nos detalhes.
+
+## 7. Permissões do dispositivo
+
+| Permissão | Para quê | Quando é pedida |
+|---|---|---|
+| `INTERNET` | Consultar a API e baixar o mapa | Automática (instalação) |
+| `ACCESS_NETWORK_STATE` | Saber se há conexão (verificação periódica só roda com internet) | Automática |
+| `POST_NOTIFICATIONS` | Mostrar notificações (Android 13 ou superior) | Ao ligar as notificações ou tocar em "Testar notificação". Se negada, o app avisa e desliga a chave |
+
+O app **não** usa localização, câmera, contatos nem armazenamento externo.
+
+## 8. Tratamento de falhas
+
+| Situação | O que o app faz |
+|---|---|
+| Sem internet / API fora do ar | Mensagem "⚠ Sem conexão com o serviço"; se já havia dados, continua mostrando-os com o horário da última consulta |
+| Resposta inválida ou erro GraphQL (HTTP 200 com `errors`) | Mensagem "Serviço indisponível" / "Erro ao ler a resposta" |
+| Leitura com mais de 30 min | "⚠ Dados atrasados ou ausentes" |
+| Estação em manutenção | "⚠ Estação em manutenção" (e não gera notificação) |
+| Sensor não homologado | "⚠ Há sensor não homologado" |
+| Valor ausente | "sem dado" (nunca vira zero) |
+| Período sem registros no gráfico | "Sem registros no período" |
+| Troca rápida de período no gráfico | Respostas antigas são descartadas |
+
+## 9. Testes
+
+**Testes unitários** (`app/src/test/.../TestesUnitarios.java`) — rodam no computador, sem emulador:
+
+- limites de cada nível de chuva e escolha do maior nível
+- "sem leitura" não vira "normal"
+- conversão do status do rio
+- soma da chuva de 72h com horas faltando
+- datas no horário de Brasília e regra de atraso
+- leitura do JSON da API com campos ausentes
+- busca e filtros
+
+Para rodar: no Android Studio, clique com o botão direito em `TestesUnitarios` > **Run**, ou no terminal `./gradlew test`.
+
+**Compatibilidade:** `minSdk` 24 (Android 7.0) e `targetSdk` 37. Datas usam `SimpleDateFormat` (não `java.time`) para funcionar no Android 7.
+
+## 10. Situação dos requisitos
+
+| Código | Situação | Observação |
+|---|---|---|
+| HM-01 | ✅ | Tela inicial com as favoritas e contagem por nível |
+| HM-02 | ✅ | Lista e mapa (OpenStreetMap) |
+| HM-03 | ✅ | Mostra só as variáveis que a estação realmente envia |
+| HM-04 | ✅ | Gráficos de chuva e nível por período, com unidade e horário (toque para ver cada ponto) |
+| HM-05 | ✅ | Busca, região, tipo, período (no gráfico) e favoritas. A API não tem campo "município"; a busca procura no nome e no local da estação |
+| HM-06 | ⚠️ Parcial | Limiares de chuva exibidos (tabela do enunciado). Para o rio, a API informa só a **situação**; as **cotas em metros não fazem parte das consultas permitidas** (confirmado na documentação da API) |
+| HM-07 | ⚠️ Parcial | Notificações locais com verificação periódica no aparelho (a cada 15 min, mínimo do Android) e notificação de teste. **Não existe serviço externo de disparo** disponibilizado pela plataforma |
+| HM-08 | ⚠️ Fora do alcance | A API **não fornece** resultado de risco de alagamento e o enunciado exclui a modelagem de risco do app. A tela de detalhes informa isso; o app não calcula o risco por conta própria |
+| HM-09 | ✅ | Data/hora da leitura e da consulta, avisos de atraso, manutenção e serviço indisponível |
+| HM-10 | ⚠️ Aguarda validação | Texto pronto na tela "Sobre"; falta a validação do responsável técnico |
+
+**Critérios de aceite**
+
+- Dados e atualização temporal de ao menos uma estação: ✅ (todas as estações da API)
+- Mapa, gráficos e categorias coerentes com os parâmetros recebidos: ✅
+- Recepção de notificação de teste: ✅ pelo botão "Testar notificação" (disparo local, já que não há serviço externo)
+
+## 11. Decisões do projeto
+
+O enunciado pede que estas decisões sejam definidas. As adotadas foram:
+
+| Decisão | Escolha |
+|---|---|
+| Opção | 3 — Monitoramento hidrometeorológico |
+| Tecnologia | Android nativo em Java |
+| Versão mínima | Android 7.0 (API 24) |
+| Perfis de usuário | Um único perfil público, sem login. A API é pública e não exige autenticação, por isso não há JWT |
+| API | Rede Hidrometeorológica da Defesa Civil do RS (GraphQL) |
+| Mapa | OpenStreetMap via osmdroid (não exige chave nem conta) |
+| Identidade visual | Tema Material padrão; cores de alerta da tabela da seção 3 |
+| Privacidade | Nenhum dado pessoal coletado; favoritos salvos só no aparelho (`SharedPreferences`) |
+| Distribuição | APK para testes; sem publicação na Google Play |
+| Homologação | Feita contra a API de produção, única disponibilizada; não houve ambiente de testes nem credenciais fornecidas |
+
+## 12. Estrutura do código
+
+```
+app/src/main/java/com/example/warningrs/
+├── MainActivity.java          tela inicial
+├── api/
+│   ├── DefesaCivilApi.java    interface Retrofit
+│   ├── GraphQLRequest.java    corpo do POST
+│   └── Repositorio.java       único ponto de acesso à API + cache
+├── model/
+│   ├── TagsDataResponse.java  resposta da consulta Tags_data
+│   ├── HistoricoResponse.java resposta da consulta Historic
+│   ├── NivelAlerta.java       regras de alerta
+│   └── Chuva72h.java          resultado do cálculo de 72h
+├── notificacao/
+│   ├── AlertasWorker.java     verificação periódica (WorkManager)
+│   └── Notificacoes.java      criação das notificações
+├── ui/                        telas, adapter da lista e gráfico
+└── util/                      datas, favoritos e filtros
+```
+
+## Equipe
+
+- Felipe
+- Adolfo Augusto Ferrugem
+- Artur Gabriel Frantz Henn
