@@ -243,17 +243,32 @@ Com o app fechado, o próprio Android mostra a notificação no canal "Alertas d
 
 ## 10. Testes
 
-**Testes unitários** (`app/src/test/.../TestesUnitarios.java`) — rodam no computador, sem emulador:
+**Testes unitários** (`app/src/test/.../TestesUnitarios.java`, 19 testes) — rodam no computador, sem emulador:
 
-- limites de cada nível de chuva e escolha do maior nível
-- "sem leitura" não vira "normal"
-- conversão do status do rio
-- soma da chuva de 72h com horas faltando
-- datas no horário de Brasília e regra de atraso
-- leitura do JSON da API com campos ausentes
-- busca e filtros
+| Grupo | O que confere |
+|---|---|
+| Regras de alerta | cada limiar da tabela, valores logo abaixo do limiar, maior nível atingido, "sem leitura" não vira normal, todos os status do rio |
+| Chuva de 72h | soma com horas faltando, aviso de cálculo parcial |
+| Notificações | só notifica quando o nível **sobe**; "sem dados" nunca notifica |
+| Datas | horário de Brasília, formatos de tela e da consulta, regra de atraso de 30 min, datas inválidas |
+| Falhas da API | resposta GraphQL só com `errors` (ex.: `QUERY_NOT_ALLOWED`, limite de requisições), histórico com buracos, JSON com campos ausentes |
+| Telas | textos de resumo, estado geral (chuva × rio), aviso de dado ausente |
+| Busca e filtros | sem acento, maiúsculas, por código, região, tipo, favoritas, lista vazia |
 
-Para rodar: no Android Studio, clique com o botão direito em `TestesUnitarios` > **Run**, ou no terminal `./gradlew test`.
+Para rodar: botão direito em `TestesUnitarios` > **Run**, ou `./gradlew test`.
+
+**Testes de navegação** (`app/src/androidTest/.../NavegacaoTest.java`, Espresso) — rodam no emulador ou no celular:
+
+- a tela inicial mostra os botões e o estado do serviço de disparo;
+- Estações abre com busca e filtros, aceita digitação e volta;
+- Mapa abre e volta;
+- Sobre abre com o texto explicativo e volta;
+- abrir os detalhes de uma estação inexistente não fecha o app.
+
+Não dependem da API, então passam mesmo sem internet. Para rodar: com o emulador aberto, botão direito em
+`NavegacaoTest` > **Run**, ou `./gradlew connectedDebugAndroidTest`.
+
+**Autenticação:** não se aplica, porque o app não tem login (seção 12).
 
 **Compatibilidade:** `minSdk` 24 (Android 7.0) e `targetSdk` 37. Datas usam `SimpleDateFormat` (não `java.time`) para funcionar no Android 7.
 
@@ -270,7 +285,7 @@ Para rodar: no Android Studio, clique com o botão direito em `TestesUnitarios` 
 | HM-07 | ✅ | Recebe push do serviço de disparo (Firebase Cloud Messaging) por tópico de estação favorita, e também verifica as favoritas no próprio aparelho. Exige configurar o Firebase (seção 8). A Defesa Civil não fornece serviço de disparo |
 | HM-08 | ⚠️ Fora do alcance | A API **não fornece** resultado de risco de alagamento e o enunciado exclui a modelagem de risco do app. A tela de detalhes informa isso; o app não calcula o risco por conta própria |
 | HM-09 | ✅ | Data/hora da leitura e da consulta, avisos de atraso, manutenção e serviço indisponível |
-| HM-10 | ⚠️ Aguarda validação | Texto pronto na tela "Sobre"; falta a validação do responsável técnico |
+| HM-10 | ⚠️ Aguarda validação | Tela "Sobre" com fonte, cálculo de cada indicador, limites, caráter não oficial, emergência e privacidade; falta a validação do responsável técnico |
 
 **Critérios de aceite**
 
@@ -314,6 +329,7 @@ app/src/main/java/com/example/warningrs/
 │   ├── AlertasWorker.java     verificação periódica (WorkManager)
 │   ├── Notificacoes.java      criação das notificações
 │   ├── Push.java              inscrição nos tópicos do Firebase
+│   ├── RegraAlerta.java       quando notificar (testável sem Android)
 │   └── PushService.java       recebe as mensagens do serviço de disparo
 ├── ui/                        telas, adapter da lista e gráfico
 └── util/                      datas, favoritos e filtros

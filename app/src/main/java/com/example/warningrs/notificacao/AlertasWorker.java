@@ -109,7 +109,7 @@ public class AlertasWorker extends Worker {
         String chave = "nivel_" + e.codigo;
         int anterior = prefs(context).getInt(chave, NivelAlerta.NORMAL.ordinal());
 
-        if (atual.ordinal() > anterior) {
+        if (RegraAlerta.deveNotificar(anterior, atual)) {
             boolean enviou = Notificacoes.mostrar(context, e.codigo.hashCode(),
                     atual.texto + ": " + e.getNome(),
                     TextoEstacao.resumo(e, chuva72h)

@@ -1,12 +1,16 @@
 package com.example.warningrs;
 
+import com.example.warningrs.model.Chuva72h;
 import com.example.warningrs.model.HistoricoResponse;
 import com.example.warningrs.model.NivelAlerta;
 import com.example.warningrs.model.TagsDataResponse;
 import com.example.warningrs.model.TagsDataResponse.Estacao;
+import com.example.warningrs.notificacao.RegraAlerta;
+import com.example.warningrs.ui.TextoEstacao;
 import com.example.warningrs.util.Datas;
 import com.example.warningrs.util.FiltroEstacoes;
 import com.google.gson.Gson;
+import com.google.gson.JsonParser;
 
 import org.junit.Test;
 
@@ -126,5 +130,137 @@ public class TestesUnitarios {
                 FiltroEstacoes.TIPO_METEOROLOGICA, null).get(0).codigo);
         assertEquals(0, FiltroEstacoes.filtrar(todas, "", null, 0,
                 Collections.<String>emptySet()).size());
+    }
+
+    // ---------- limites exatos (logo abaixo de cada limiar) ----------
+
+    @Test
+    public void logoAbaixoDoLimiarFicaNoNivelAnterior() {
+        assertEquals(NivelAlerta.ALERTA, NivelAlerta.porChuva(79.9, 0.0, 0.0));
+        assertEquals(NivelAlerta.ATENCAO, NivelAlerta.porChuva(49.9, 0.0, 0.0));
+        assertEquals(NivelAlerta.ALERTA, NivelAlerta.porChuva(0.0, 99.9, 0.0));
+        assertEquals(NivelAlerta.ATENCAO, NivelAlerta.porChuva(0.0, 0.0, 89.9));
+    }
+
+    @Test
+    public void todosOsStatusDoRio() {
+        assertEquals(NivelAlerta.ATENCAO, NivelAlerta.porRio(true, 1));
+        assertEquals(NivelAlerta.ALERTA, NivelAlerta.porRio(true, 2));
+        assertEquals(NivelAlerta.SEM_DADOS, NivelAlerta.porRio(true, 7)); // valor desconhecido
+    }
+
+    @Test
+    public void maiorEntreDoisNiveis() {
+        assertEquals(NivelAlerta.ALERTA, NivelAlerta.maior(NivelAlerta.NORMAL, NivelAlerta.ALERTA));
+        assertEquals(NivelAlerta.ALERTA, NivelAlerta.maior(NivelAlerta.ALERTA, NivelAlerta.SEM_DADOS));
+        assertEquals(NivelAlerta.NORMAL, NivelAlerta.maior(NivelAlerta.SEM_DADOS, NivelAlerta.NORMAL));
+    }
+
+    // ---------- 72h ----------
+
+    @Test
+    public void chuva72hIncompleta() {
+        assertTrue(new Chuva72h(10.0, 50).isIncompleto());
+        assertFalse(new Chuva72h(10.0, 72).isIncompleto());
+        assertTrue(new Chuva72h(null, 0).isIncompleto());
+        assertNull(HistoricoResponse.somarChuva(null));
+        assertEquals(0, HistoricoResponse.contarLeiturasDeChuva(null));
+    }
+
+    // ---------- notificações (HM-07) ----------
+
+    @Test
+    public void notificaSoQuandoONivelSobe() {
+        int normal = NivelAlerta.NORMAL.ordinal();
+        int alerta = NivelAlerta.ALERTA.ordinal();
+        assertTrue(RegraAlerta.deveNotificar(normal, NivelAlerta.ATENCAO));
+        assertTrue(RegraAlerta.deveNotificar(alerta, NivelAlerta.EMERGENCIA));
+        // mesmo nível ou menor: não repete
+        assertFalse(RegraAlerta.deveNotificar(alerta, NivelAlerta.ALERTA));
+        assertFalse(RegraAlerta.deveNotificar(alerta, NivelAlerta.ATENCAO));
+        // sem dados nunca notifica
+        assertFalse(RegraAlerta.deveNotificar(-1, NivelAlerta.SEM_DADOS));
+    }
+
+    // ---------- datas (HM-09) ----------
+
+    @Test
+    public void datasComCasosDeBorda() {
+        Date data = Datas.lerDaApi("2026-10-14T08:40:00");    // sem milissegundos
+        assertEquals("14/10/2026 08:40", Datas.paraTela(data));
+        assertEquals("14/10 08:40", Datas.curta(data));
+        assertEquals("2026-10-13 08:40:00", Datas.paraConsulta(Datas.horasAtras(data, 24)));
+        assertEquals("sem data", Datas.paraTela(null));
+        assertEquals("", Datas.curta(null));
+        assertNull(Datas.lerDaApi(null));
+        assertNull(Datas.lerDaApi("2026-13-45Txx:yy:zz"));
+        // exatamente 30 min ainda não é atraso
+        assertFalse(Datas.estaAtrasada(data, new Date(data.getTime() + 30 * 60_000)));
+    }
+
+    // ---------- falhas da API (HM-09) ----------
+
+    @Test
+    public void respostaComErroGraphQL() {
+        // GraphQL pode responder HTTP 200 só com "errors"; o app não pode quebrar
+        TagsDataResponse r = new Gson().fromJson(
+                "{'errors':[{'message':'QUERY_NOT_ALLOWED'}],'data':null}", TagsDataResponse.class);
+        assertNull(r.data);
+        assertEquals(1, r.errors.size());
+
+        HistoricoResponse h = new Gson().fromJson(
+                "{'errors':[{'message':'ThrottlerException: Too Many Requests'}]}",
+                HistoricoResponse.class);
+        assertNull(h.data);
+    }
+
+    @Test
+    public void historicoComBuracos() {
+        HistoricoResponse h = new Gson().fromJson("{'data':{'historic':{'totalCount':3,'items':["
+                + "{'ts':'2026-10-14T08:00:00','chuva_mm':1.5,'rio_nivel':2.1},"
+                + "{'ts':'2026-10-14T09:00:00','chuva_mm':null,'rio_nivel':null},"
+                + "{'ts':'2026-10-14T10:00:00','chuva_mm':0.5}]}}}", HistoricoResponse.class);
+        List<HistoricoResponse.Item> itens = h.data.historic.items;
+        assertEquals(3, itens.size());
+        assertEquals(2.0, HistoricoResponse.somarChuva(itens), 0.001);
+        assertEquals(2, HistoricoResponse.contarLeiturasDeChuva(itens));
+        assertNull(itens.get(2).rio_nivel);
+    }
+
+    @Test
+    public void caminhoNoJsonNaoQuebra() {
+        assertNull(TagsDataResponse.caminho(null, "a"));
+        assertNull(TagsDataResponse.caminho(JsonParser.parseString("{'a':1}"), "a", "b"));
+        assertNull(TagsDataResponse.caminho(JsonParser.parseString("{'a':null}"), "a"));
+        assertEquals(5, TagsDataResponse.caminho(
+                JsonParser.parseString("{'a':{'b':5}}"), "a", "b").getAsInt());
+    }
+
+    // ---------- textos das telas ----------
+
+    @Test
+    public void textosDaEstacao() {
+        Estacao e = estacoesDeTeste().get(0); // chuva atenção (31 mm), rio alerta
+        assertEquals("31,0 mm", TextoEstacao.numero(31.0, "mm"));
+        assertEquals("sem dado", TextoEstacao.numero(null, "mm"));
+        // estado geral = o mais grave entre chuva e rio
+        assertEquals(NivelAlerta.ALERTA, TextoEstacao.estadoGeral(e, null));
+        assertEquals(NivelAlerta.EMERGENCIA, TextoEstacao.estadoGeral(e, new Chuva72h(130.0, 72)));
+        String resumo = TextoEstacao.resumo(e, null);
+        assertTrue(resumo.contains("(sem 72h)"));
+        assertTrue(resumo.contains("Nível: 2,5 m"));
+        // estação sem timestamp: avisa que o dado está ausente
+        assertTrue(TextoEstacao.situacaoDosDados(e).contains("Dados atrasados ou ausentes"));
+    }
+
+    @Test
+    public void buscaPorCodigoEMaiusculas() {
+        List<Estacao> todas = estacoesDeTeste();
+        assertEquals("TESTE-2", FiltroEstacoes.filtrar(todas, "teste-2", null, 0, null).get(0).codigo);
+        assertEquals(1, FiltroEstacoes.filtrar(todas, "SÃO JOSÉ", null, 0, null).size());
+        assertEquals(2, FiltroEstacoes.filtrar(todas, "", null, 0, null).size());
+        assertEquals(0, FiltroEstacoes.filtrar(Collections.<Estacao>emptyList(), "x", null, 0, null).size());
+        assertEquals("sao jose", FiltroEstacoes.normalizar("  São JOSÉ "));
+        assertEquals("", FiltroEstacoes.normalizar(null));
     }
 }
