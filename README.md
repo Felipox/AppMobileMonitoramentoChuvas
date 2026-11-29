@@ -1,4 +1,4 @@
-# WarningRS — Monitoramento hidrometeorológico e risco de enchentes
+# Nível RS — Monitoramento hidrometeorológico e risco de enchentes
 
 Aplicativo Android (Java) da disciplina de Programação para Dispositivos Móveis — **Opção 3** do enunciado.
 Consulta níveis de rios, chuva e condições das estações da Rede Hidrometeorológica da Defesa Civil do RS,
@@ -48,7 +48,10 @@ externo de disparo (seção 8).
 
 ## 2. Como gerar o APK
 
-**APK de testes (debug)** — o mais simples para instalar no celular:
+**APK pronto:** baixe o `NivelRS.apk` na página de
+[Releases](https://github.com/Felipox/AppMobileMonitoramentoChuvas/releases) do repositório.
+
+**APK de testes (debug)** — para gerar de novo a partir do código:
 
 - Android Studio: **Build > Generate App Bundles or APKs > Generate APKs**
 - ou no terminal: `./gradlew assembleDebug` (no Windows: `gradlew.bat assembleDebug`)
@@ -213,7 +216,7 @@ para enviar mensagens pelo console, o dono do projeto Firebase precisa adicionar
 ### Como mandar a notificação de teste (critério de aceite)
 
 1. No console do Firebase: menu **Executar > Messaging** (ou *Cloud Messaging*) > **Nova campanha > Notificações**.
-2. Preencha título e texto (por exemplo, "Teste WarningRS").
+2. Preencha título e texto (por exemplo, "Teste Nível RS").
 3. Em **Segmentação**, escolha **Tópico** e digite `todos`.
 4. (Opcional) Em **Outras opções > Dados personalizados**, adicione a chave `codigo` com o código de uma estação: ao tocar na notificação, abre os detalhes dela.
 5. Clique em **Revisar > Publicar**. A notificação chega em alguns segundos.
@@ -348,6 +351,6 @@ app/src/main/java/com/example/warningrs/
 
 ## Equipe
 
-- Felipe
 - Adolfo Augusto Ferrugem
 - Artur Gabriel Frantz Henn
+- Felipe Barbian Müller
