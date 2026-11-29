@@ -48,6 +48,48 @@ public class TagsDataResponse {
             return e != null && e.getAsBoolean();
         }
 
+        // HM-03
+        public Double getChuva48h() {
+            if (data == null || data.chuva == null || data.chuva.acumulado == null
+                    || data.chuva.acumulado.h048 == null) return null;
+            return data.chuva.acumulado.h048.value;
+        }
+
+        // Estação com sensor de nível = fluviométrica. O resto trato como meteorológica.
+        public boolean isFluviometrica() {
+            JsonElement e = caminho(filter, "relacao", "tem_nivel_do_rio");
+            return e != null && e.getAsBoolean();
+        }
+
+        public String getRegiao() {
+            return (position != null && position.regiao != null) ? position.regiao : "";
+        }
+
+        public boolean temPosicao() {
+            return position != null && position.latitude != null && position.longitude != null;
+        }
+
+        public NivelAlerta getNivelRioAlerta() {
+            return NivelAlerta.porRio(isLimiarAtivo(), getStatusInundacao());
+        }
+
+        // mm72 não vem nessa consulta, então quem chama passa o valor (ou null)
+        public NivelAlerta getNivelChuva(Double mm72) {
+            return NivelAlerta.porChuva(getChuva24h(), getChuva48h(), mm72);
+        }
+
+        // HM-09: a API avisa quando o sensor não é homologado (valido = false)
+        public boolean temSensorNaoHomologado() {
+            JsonObject rio = (data != null && data.rio != null) ? data.rio.homologacao : null;
+            JsonObject chuva = (data != null && data.chuva != null) ? data.chuva.homologacao : null;
+            return naoValido(rio) || naoValido(chuva);
+        }
+
+        private boolean naoValido(JsonObject homologacao) {
+            JsonElement e = caminho(homologacao, "relacao", "valido", "value");
+            return e != null && !e.getAsBoolean();
+        }
+
         // HM-09
         public boolean isEmManutencao() {
             JsonElement e = caminho(resource, "estacao", "estado", "manutencao", "value");
@@ -96,15 +138,20 @@ public class TagsDataResponse {
     public static class Rio {
         public JsonObject rio_alarmes;
         public Valor<Double> rio_nivel;
-        public Valor<Double> rio_nivel_tendencia;
+        // deixei como JsonElement porque não sei o formato que a API manda aqui,
+        // e um tipo errado faria o Gson falhar na resposta inteira
+        public Valor<JsonElement> rio_nivel_tendencia;
+        public JsonObject homologacao;
     }
 
     public static class Chuva {
         public Acumulado acumulado;
+        public JsonObject homologacao;
     }
 
     public static class Acumulado {
-        // Precisamos ver como fazer o mm72
+        // A API não tem h072. O mm72 é calculado pelo histórico
+        // (ver HistoricoResponse.somarChuva)
         public Valor<Double> min005;
         public Valor<Double> h001;
         public Valor<Double> h003;

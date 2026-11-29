@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- internet: consultar a API e baixar o mapa -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 13+: pedida ao usuário na tela inicial -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -21,6 +27,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".ui.ListaActivity" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.MapaActivity" />
+        <activity android:name=".ui.DetalheActivity" />
+        <activity android:name=".ui.SobreActivity" />
     </application>
 
 </manifest>

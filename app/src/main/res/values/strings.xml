@@ -1,3 +1,33 @@
 <resources>
     <string name="app_name">WarningRS</string>
+
+    <string name="carregando">Carregando…</string>
+    <string name="atualizar">Atualizar</string>
+    <string name="estacoes">Estações</string>
+    <string name="mapa">Mapa</string>
+    <string name="sobre">Sobre</string>
+    <string name="notificar">Notificar alertas das favoritas</string>
+    <string name="testar">Testar notificação</string>
+    <string name="sem_favoritas">Você ainda não acompanha nenhuma estação. Abra \"Estações\", escolha uma e marque como favorita.</string>
+    <string name="aviso_curto">Alertas indicativos. Não substituem os comunicados da Defesa Civil.</string>
+    <string name="permissao_negada">Sem permissão para notificar. Ative nas configurações do Android.</string>
+    <string name="teste_titulo">Notificação de teste</string>
+    <string name="teste_texto">Isto é só um teste do app. Não é um alerta real.</string>
+
+    <string name="buscar">Buscar por município, nome ou código</string>
+    <string name="so_favoritas">Somente favoritas</string>
+    <string name="legenda_mapa">Cinza: sem dados · Verde: normal · Amarelo: atenção · Laranja: alerta · Vermelho: emergência/inundação</string>
+    <string name="credito_mapa">Mapa © colaboradores do OpenStreetMap</string>
+
+    <string name="favorita">★ Acompanhar esta estação</string>
+    <string name="titulo_limiares">Limiares de chuva (basta uma condição)</string>
+    <string name="limiares">Atenção: 24h ≥ 30 mm, 48h ≥ 50 mm ou 72h ≥ 60 mm\nAlerta: 24h ≥ 50 mm, 48h ≥ 70 mm ou 72h ≥ 90 mm\nEmergência: 24h ≥ 80 mm, 48h ≥ 100 mm ou 72h ≥ 120 mm\n\nRio: a API informa apenas a situação (normalidade, atenção, alerta ou inundação). As cotas em metros não são fornecidas.</string>
+    <string name="titulo_risco">Potencial risco de alagamento</string>
+    <string name="risco_indisponivel">Indisponível: a API consultada não fornece o resultado do cruzamento entre nível do rio e precipitação feito no backend. O app não calcula esse risco por conta própria. Os indicadores de chuva e de rio acima são independentes.</string>
+    <string name="titulo_variaveis">Medições atuais</string>
+    <string name="titulo_historico">Histórico</string>
+    <string name="titulo_grafico_chuva">Chuva em cada intervalo (mm)</string>
+    <string name="titulo_grafico_rio">Nível do rio (m)</string>
+
+    <string name="texto_sobre">FONTE DOS DADOS\nRede Hidrometeorológica da Defesa Civil do Rio Grande do Sul (Casa Militar). Informações fornecidas pela MKS. Os dados são atualizados a cada 5 minutos.\n\nCOMO OS INDICADORES SÃO FEITOS\n• Alerta por chuva: o app compara o acumulado de 24h, 48h e 72h com os limiares definidos no enunciado do projeto, e mostra o maior nível atingido.\n• 72h: a API não entrega esse valor. O app soma a chuva por hora do histórico. Se faltarem horas, o total é parcial e pode estar abaixo do real. Na lista e no mapa, o 72h só entra nas estações em que já foi calculado.\n• Situação do rio: vem pronta da API.\n• Estado geral (cor da lista e do mapa): é o mais grave entre chuva e rio. \"Normal\" pode se basear em apenas um dos dois se o outro estiver sem dados.\n\nLIMITES\n• Os alertas são indicativos, NÃO oficiais, e não são previsão de enchente.\n• Ausência de alerta não significa ausência de risco.\n• Sensores podem falhar, atrasar, estar em manutenção ou sem homologação. O app considera a leitura atrasada após 30 minutos.\n• As notificações dependem de internet, permissão e das regras de bateria do Android. A verificação ocorre no mínimo a cada 15 minutos e pode atrasar.\n\nEM CASO DE EMERGÊNCIA\nSiga os comunicados oficiais da Defesa Civil. Telefones: 199 (Defesa Civil) e 193 (Bombeiros).\n\nPRIVACIDADE\nNão há login nem coleta de dados pessoais. Os favoritos ficam salvos no aparelho. O mapa baixa imagens dos servidores do OpenStreetMap.\n\nEste texto ainda precisa ser validado pelo responsável técnico.</string>
 </resources>
