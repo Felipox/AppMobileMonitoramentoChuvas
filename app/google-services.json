@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "660683612693",
+    "project_id": "monitoramentochuvas",
+    "storage_bucket": "monitoramentochuvas.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:660683612693:android:c64e37b0952eeb7917e41c",
+        "android_client_info": {
+          "package_name": "com.example.warningrs"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzvlWRzjCkYfJmwNXeCg1JZRadHjrcz0w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

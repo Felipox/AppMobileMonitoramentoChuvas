@@ -205,8 +205,10 @@ A tela inicial mostra se o serviço de disparo está configurado.
 5. No Android Studio: **File > Sync Project with Gradle Files** e rode o app de novo.
 6. Na tela inicial deve aparecer "Serviço de disparo (Firebase): configurado". Ligue a chave de notificações e aceite a permissão.
 
-O `google-services.json` pode ir para o repositório: ele identifica o projeto, mas não é uma senha.
-Assim todos do grupo usam o mesmo Firebase.
+O `google-services.json` do projeto Firebase do grupo (`monitoramentochuvas`) **já está no repositório**:
+ele identifica o projeto, mas não é uma senha. Quem clonar o projeto já compila com o push funcionando;
+para enviar mensagens pelo console, o dono do projeto Firebase precisa adicionar os outros membros em
+**Configurações do projeto > Usuários e permissões**.
 
 ### Como mandar a notificação de teste (critério de aceite)
 
@@ -267,6 +269,15 @@ Para rodar: botão direito em `TestesUnitarios` > **Run**, ou `./gradlew test`.
 
 Não dependem da API, então passam mesmo sem internet. Para rodar: com o emulador aberto, botão direito em
 `NavegacaoTest` > **Run**, ou `./gradlew connectedDebugAndroidTest`.
+
+**Teste de integração** (`app/src/androidTest/.../IntegracaoApiTest.java`) — consulta a **API real** da Defesa Civil:
+
+- a consulta `Tags_data` devolve estações, e pelo menos uma tem código, nome e data de leitura válida (critério de aceite);
+- a consulta `Historic` é aceita e devolve o acumulado de 72h de uma estação que mede chuva.
+
+Precisa de internet no aparelho; se a API estiver fora do ar, ele falha.
+
+**Resultado da última execução** (emulador Pixel 7, Android 17, 29/11/2026): 19 unitários, 5 de navegação e 2 de integração, todos passando.
 
 **Autenticação:** não se aplica, porque o app não tem login (seção 12).
 
