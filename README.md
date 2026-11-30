@@ -73,7 +73,7 @@ Para instalar o APK no celular: copie o arquivo para o aparelho e abra-o (o Andr
 
 | Tela | Classe | Requisitos | O que mostra |
 |---|---|---|---|
-| Inicial | `MainActivity` | HM-01, HM-07, HM-09 | Resumo das estações favoritas, contagem por nível (normal, atenção, alerta, emergência, sem dados), horário da última consulta, botão **Atualizar**, chave para ligar as notificações e botão **Testar notificação** |
+| Inicial | `MainActivity` | HM-01, HM-07, HM-09 | Resumo das estações favoritas, contagem por nível (normal, atenção, alerta, emergência, sem dados), horário da última consulta, botão **Atualizar** e chave para ligar as notificações|
 | Estações | `ui.ListaActivity` | HM-02, HM-05, HM-09 | Lista de todas as estações com busca (nome, local ou código, sem acento), filtro por região, filtro por tipo (fluviométrica/meteorológica) e "somente favoritas" |
 | Mapa | `ui.MapaActivity` | HM-02 | Mapa do RS (OpenStreetMap) com um marcador colorido por estação; ao tocar, mostra o resumo e o botão "Ver detalhes" |
 | Detalhes | `ui.DetalheActivity` | HM-03, HM-04, HM-06, HM-08, HM-09 | Situação dos dados, alerta por chuva (24h, 48h e 72h), situação do rio, limiares, aviso sobre o risco de alagamento, medições atuais e gráficos de chuva e nível do rio por período |
@@ -95,7 +95,7 @@ Além disso, há uma **notificação** (`notificacao.Notificacoes`) que, ao ser 
 
 ```
                     ┌──────────────┐
-                    │ Tela inicial │◄────────── toque na notificação de teste
+                    │ Tela inicial │◄────────── toque na notificação geral (sem estação)
                     └──────┬───────┘
          ┌─────────────────┼──────────────────┬────────────────┐
          ▼                 ▼                  ▼                ▼
@@ -117,7 +117,7 @@ Além disso, há uma **notificação** (`notificacao.Notificacoes`) que, ao ser 
 3. Em **Detalhes**, marca **★ Acompanhar esta estação**.
 4. Volta: a estação aparece na tela inicial com a cor do seu estado.
 5. Liga **Notificar alertas das favoritas** (no Android 13+ o sistema pede a permissão).
-6. **Testar notificação** mostra uma notificação de teste para conferir se o aparelho recebe.
+6. Para conferir se o aparelho recebe, envie uma notificação de teste pelo console do Firebase para o tópico `todos` (seção 8).
 
 O botão **Voltar** do Android retorna sempre à tela anterior.
 
@@ -175,7 +175,7 @@ Toda chamada passa por `api.Repositorio`, que usa Retrofit + Gson e guarda a úl
 |---|---|---|
 | `INTERNET` | Consultar a API e baixar o mapa | Automática (instalação) |
 | `ACCESS_NETWORK_STATE` | Saber se há conexão (verificação periódica só roda com internet) | Automática |
-| `POST_NOTIFICATIONS` | Mostrar notificações (Android 13 ou superior) | Ao ligar as notificações ou tocar em "Testar notificação". Se negada, o app avisa e desliga a chave |
+| `POST_NOTIFICATIONS` | Mostrar notificações (Android 13 ou superior) | Ao ligar a chave "Notificar alertas das favoritas". Se negada, o app avisa e desliga a chave |
 
 A biblioteca do Firebase acrescenta sozinha as permissões internas que o push precisa
 (`WAKE_LOCK` e `com.google.android.c2dm.permission.RECEIVE`); o usuário não é consultado sobre elas.
@@ -197,7 +197,6 @@ Cada aparelho se inscreve em **tópicos** do Firebase:
 - `estacao_CODIGO` — um tópico por estação favorita (caracteres fora de `A-Z a-z 0-9 - _ . ~ %` viram `_`).
 
 Ao desligar a chave ou desmarcar a favorita, o aparelho sai dos tópicos.
-A tela inicial mostra se o serviço de disparo está configurado.
 
 ### Como configurar o Firebase (uma vez, ~10 min)
 
@@ -206,7 +205,7 @@ A tela inicial mostra se o serviço de disparo está configurado.
 3. Em *Nome do pacote*, digite exatamente `com.example.warningrs`. Os outros campos podem ficar em branco.
 4. Baixe o arquivo **`google-services.json`** e coloque-o na pasta **`app/`** do projeto (ao lado de `app/build.gradle.kts`).
 5. No Android Studio: **File > Sync Project with Gradle Files** e rode o app de novo.
-6. Na tela inicial deve aparecer "Serviço de disparo (Firebase): configurado". Ligue a chave de notificações e aceite a permissão.
+6. Ligue a chave de notificações na tela inicial e aceite a permissão. Para conferir se o push funciona, siga a seção "Como mandar a notificação de teste" abaixo.
 
 O `google-services.json` do projeto Firebase do grupo (`monitoramentochuvas`) **já está no repositório**:
 ele identifica o projeto, mas não é uma senha. Quem clonar o projeto já compila com o push funcionando;
@@ -305,7 +304,7 @@ Precisa de internet no aparelho; se a API estiver fora do ar, ele falha.
 
 - Dados e atualização temporal de ao menos uma estação: ✅ (todas as estações da API)
 - Mapa, gráficos e categorias coerentes com os parâmetros recebidos: ✅
-- Recepção de notificação de teste: ✅ enviada pelo console do Firebase para o tópico `todos` (seção 8). O botão "Testar notificação" confere a notificação local sem depender do serviço
+- Recepção de notificação de teste: ✅ enviada pelo console do Firebase para o tópico `todos` (seção 8), com a chave de notificações ligada no app
 
 ## 12. Decisões do projeto
 
