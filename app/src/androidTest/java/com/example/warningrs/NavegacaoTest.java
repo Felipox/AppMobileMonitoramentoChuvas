@@ -43,7 +43,6 @@ public class NavegacaoTest {
         onView(withId(R.id.botaoMapa)).check(matches(isDisplayed()));
         onView(withId(R.id.botaoSobre)).check(matches(isDisplayed()));
         onView(withId(R.id.chaveNotificacoes)).check(matches(isDisplayed()));
-        onView(withId(R.id.textoPush)).check(matches(isDisplayed()));
     }
 
     @Test

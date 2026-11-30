@@ -93,8 +93,6 @@ public class MainActivity extends BaseActivity {
     private void configurarNotificacoes() {
         Notificacoes.criarCanal(this);
         Push.sincronizar(this);
-        TextView textoPush = findViewById(R.id.textoPush);
-        textoPush.setText(Push.disponivel(this) ? R.string.push_configurado : R.string.push_nao_configurado);
 
         chaveNotificacoes = findViewById(R.id.chaveNotificacoes);
         chaveNotificacoes.setChecked(AlertasWorker.estaLigado(this));
@@ -104,14 +102,6 @@ public class MainActivity extends BaseActivity {
             if (ligado) garantirPermissao();
         });
 
-        findViewById(R.id.botaoTeste).setOnClickListener(v -> {
-            if (!garantirPermissao()) return;
-            boolean enviou = Notificacoes.mostrar(this, 1, getString(R.string.teste_titulo),
-                    getString(R.string.teste_texto), null);
-            if (!enviou) {
-                Toast.makeText(this, R.string.permissao_negada, Toast.LENGTH_LONG).show();
-            }
-        });
     }
 
     // true = já pode notificar
